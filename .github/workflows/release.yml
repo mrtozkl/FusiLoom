@@ -42,5 +42,7 @@ jobs:
           files: '*.vsix'
 
       - name: Publish to Visual Studio Marketplace (optional)
-        if: ${{ secrets.VSCE_PAT != '' }}
-        run: npx vsce publish --no-dependencies -p "${{ secrets.VSCE_PAT }}"
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        if: env.VSCE_PAT != ''
+        run: npx vsce publish --no-dependencies -p "$VSCE_PAT"
