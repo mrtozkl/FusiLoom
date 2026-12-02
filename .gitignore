@@ -1,0 +1,11 @@
+node_modules/
+.venv/
+sample-dbt-project/.venv/
+sample-dbt-project/target/
+sample-dbt-project/logs/
+dist/
+dist-test/
+*.vsix
+.vscode-test/
+.DS_Store
+Thumbs.db

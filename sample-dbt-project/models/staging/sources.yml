@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw_shop
+    database: analytics
+    schema: raw
+    tables:
+      - name: customers
+        description: Raw customer records
+        columns:
+          - name: id
+            description: Primary key
+          - name: first_name
+          - name: last_name
+          - name: email
+      - name: orders
+        description: Raw order events
+        columns:
+          - name: id
+          - name: user_id
+          - name: order_date
+          - name: status
+          - name: amount_cents

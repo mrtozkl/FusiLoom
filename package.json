@@ -1,0 +1,318 @@
+{
+  "name": "fusiloom",
+  "displayName": "FusiLoom",
+  "description": "Local-first dbt V2 Fusion extension with static SQL column-level lineage, interactive workflow DAG GUI, Slim CI diffing, and Copilot Custom Agent.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrtozkl/FusiLoom.git"
+  },
+  "publisher": "fusiloom",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Data Science",
+    "Visualization",
+    "AI",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "dbt",
+    "dbt-fusion",
+    "lineage",
+    "column-level-lineage",
+    "sql",
+    "dag",
+    "workflow",
+    "copilot",
+    "ollama"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/dbt_project.yml",
+    "onLanguage:sql",
+    "onLanguage:jinja-sql",
+    "onCommand:fusiloom.openWorkflow",
+    "onCommand:fusiloom.openLocalAgent"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "fusiloom-explorer",
+          "title": "FusiLoom",
+          "icon": "resources/dbt-fusion-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "fusiloom-explorer": [
+        {
+          "id": "fusiloom.modelsView",
+          "name": "Models & Sources"
+        },
+        {
+          "id": "fusiloom.lineageView",
+          "name": "Column Lineage"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "fusiloom.openWorkflow",
+        "title": "FusiLoom: Open Workflow & Column Lineage GUI",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "fusiloom.refreshProject",
+        "title": "FusiLoom: Refresh Project & Lineage",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fusiloom.showColumnLineage",
+        "title": "FusiLoom: Trace Column Lineage",
+        "icon": "$(references)"
+      },
+      {
+        "command": "fusiloom.openLocalAgent",
+        "title": "FusiLoom: Open Local AI Agent",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "fusiloom.runCliParse",
+        "title": "FusiLoom: Run Local dbt parse",
+        "icon": "$(play)"
+      },
+      {
+        "command": "fusiloom.runModel",
+        "title": "FusiLoom: Run Selected Model",
+        "icon": "$(debug-start)"
+      },
+      {
+        "command": "fusiloom.previewModel",
+        "title": "FusiLoom: Preview Model Data & Profile Columns",
+        "icon": "$(table)"
+      },
+      {
+        "command": "fusiloom.runSlimCi",
+        "title": "FusiLoom: Run Slim CI (Modified+)",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "fusiloom.openSetup",
+        "title": "FusiLoom: Setup & Configuration",
+        "icon": "$(gear)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "fusiloom.openWorkflow",
+          "when": "view == fusiloom.modelsView",
+          "group": "navigation"
+        },
+        {
+          "command": "fusiloom.refreshProject",
+          "when": "view == fusiloom.modelsView",
+          "group": "navigation"
+        },
+        {
+          "command": "fusiloom.openLocalAgent",
+          "when": "view == fusiloom.modelsView",
+          "group": "navigation"
+        },
+        {
+          "command": "fusiloom.openSetup",
+          "when": "view == fusiloom.modelsView",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "fusiloom.openWorkflow",
+          "when": "resourceLangId == sql || resourceLangId == jinja-sql",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "fusiloom.showColumnLineage",
+          "when": "resourceLangId == sql || resourceLangId == jinja-sql",
+          "group": "navigation"
+        }
+      ]
+    },
+    "chatAgents": [
+      {
+        "name": "FusiLoom Agent",
+        "description": "Local dbt V2 Fusion & SQL specialist with column-level lineage, Slim CI, and impact analysis tools.",
+        "path": "./agents/dbt-fusion.agent.md"
+      }
+    ],
+    "chatPromptFiles": [
+      {
+        "path": "./prompts/dbt-lineage.prompt.md",
+        "name": "dbt-lineage",
+        "description": "Trace end-to-end column-level lineage for a dbt model and column"
+      },
+      {
+        "path": "./prompts/dbt-impact.prompt.md",
+        "name": "dbt-impact",
+        "description": "Analyze breaking downstream impact and Slim CI state"
+      },
+      {
+        "path": "./prompts/dbt-tests.prompt.md",
+        "name": "dbt-tests",
+        "description": "Generate schema.yml documentation and dbt tests for a model"
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "dbt_get_project_graph",
+        "displayName": "Get dbt Project Graph",
+        "modelDescription": "Returns the dbt project's models, sources, layers, and ref/source dependency edges.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtGraph",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "filter": {
+              "type": "string",
+              "description": "Optional substring to filter model or source names"
+            }
+          }
+        }
+      },
+      {
+        "name": "dbt_get_column_lineage",
+        "displayName": "Get dbt Column Lineage",
+        "modelDescription": "Traces upstream sources and downstream consumers for a specific dbt model and column using local static SQL analysis.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtColumnLineage",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model or source"
+            },
+            "columnName": {
+              "type": "string",
+              "description": "Name of the column to trace"
+            }
+          },
+          "required": [
+            "modelName",
+            "columnName"
+          ]
+        }
+      },
+      {
+        "name": "dbt_impact_analysis",
+        "displayName": "Analyze dbt Column Impact",
+        "modelDescription": "Evaluates downstream models and columns impacted if a column is renamed, modified, or removed.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtImpact",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model or source"
+            },
+            "columnName": {
+              "type": "string",
+              "description": "Name of the column"
+            }
+          },
+          "required": [
+            "modelName",
+            "columnName"
+          ]
+        }
+      },
+      {
+        "name": "dbt_read_model",
+        "displayName": "Read dbt Model SQL",
+        "modelDescription": "Reads the SQL definition, detected columns, and metadata of a dbt model.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtModel",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model"
+            }
+          },
+          "required": [
+            "modelName"
+          ]
+        }
+      },
+      {
+        "name": "dbt_slim_ci_diff",
+        "displayName": "Get dbt Slim CI Diff",
+        "modelDescription": "Returns git-modified models, downstream impacted models (state:modified+), and breaking column removals.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtSlimCi",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ],
+    "configuration": {
+      "title": "FusiLoom",
+      "properties": {
+        "fusiloom.cliPath": {
+          "type": "string",
+          "default": "dbt",
+          "description": "Path to local dbt / dbt Fusion CLI executable (e.g. 'dbt' or 'dbtf')."
+        },
+        "fusiloom.aiProvider": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "copilot",
+            "local-llm"
+          ],
+          "default": "auto",
+          "description": "AI provider for @dbt agent: 'auto' uses VS Code Copilot if available and falls back to local LLM."
+        },
+        "fusiloom.localLlmEndpoint": {
+          "type": "string",
+          "default": "http://localhost:11434/v1/chat/completions",
+          "description": "OpenAI-compatible local LLM endpoint (Ollama, LM Studio, vLLM)."
+        },
+        "fusiloom.localLlmModel": {
+          "type": "string",
+          "default": "qwen2.5-coder:7b",
+          "description": "Model name for local LLM endpoint."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test dist-test/**/*.test.js",
+    "build:tests": "tsc -p tsconfig.test.json",
+    "package": "vsce package --no-dependencies --baseImagesUrl https://raw.githubusercontent.com/mrtozkl/FusiLoom/main"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "js-yaml": "^4.1.0",
+    "@types/js-yaml": "^4.0.9",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}

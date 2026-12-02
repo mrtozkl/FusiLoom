@@ -1,0 +1,11 @@
+node_modules/**
+src/**
+test/**
+webview-ui/**
+dist-test/**
+sample-dbt-project/**
+.vscode/**
+tsconfig.json
+tsconfig.test.json
+esbuild.js
+.gitignore
