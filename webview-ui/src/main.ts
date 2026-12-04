@@ -110,9 +110,9 @@ document.getElementById('layerFilters')?.addEventListener('click', (e) => {
 });
 
 document.getElementById('viewTabs')?.addEventListener('click', (e) => {
-  const btn = (e.target as HTMLElement).closest('.pill') as HTMLElement | null;
+  const btn = (e.target as HTMLElement).closest('.tab-btn') as HTMLElement | null;
   if (!btn) return;
-  document.querySelectorAll('#viewTabs .pill').forEach((p) => p.classList.remove('active'));
+  document.querySelectorAll('#viewTabs .tab-btn').forEach((p) => p.classList.remove('active'));
   btn.classList.add('active');
   activeView = (btn.dataset.view as 'dag' | 'catalog' | 'slimci') || 'dag';
   switchView();
@@ -419,10 +419,10 @@ function render() {
         ${meshBadgeHtml}
       </div>
       <div class="node-actions">
-        ${n.filePath ? `<button class="icon-btn" data-action="open" title="Open file">📄</button>` : ''}
-        ${n.type === 'model' ? `<button class="icon-btn" data-action="preview" title="Preview Data & Profile">👁</button>` : ''}
-        ${n.type === 'model' ? `<button class="icon-btn" data-action="run" title="Run model">▶</button>` : ''}
-        <button class="icon-btn" data-action="agent" title="Ask @dbt Agent">✨</button>
+        ${n.filePath ? `<button class="icon-btn" data-action="open" title="Open SQL file"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.71 4.29l-3-3L10 1H4L3 2v12l1 1h9l1-1V5l-.29-.71zM13 14H4V2h5v4h4v8zm-3-9V2l3 3h-3z"/></svg></button>` : ''}
+        ${n.type === 'model' ? `<button class="icon-btn" data-action="preview" title="Preview Data"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3v10h14V3H1zm13 9H2V6h12v6zm0-7H2V4h12v1z"/></svg></button>` : ''}
+        ${n.type === 'model' ? `<button class="icon-btn" data-action="run" title="Run Model"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6V2z"/></svg></button>` : ''}
+        <button class="icon-btn" data-action="agent" title="Ask FusiLoom Agent"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M14 2H2a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h2v3l3.5-3H14a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1zm0 9H7.1L5 12.8V11H2V3h12v8z"/></svg></button>
       </div>
     `;
 
@@ -521,14 +521,14 @@ function renderEdges() {
 
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
   defs.innerHTML = `
-    <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--vscode-descriptionForeground, #8c8c8c)" />
     </marker>
     <marker id="arrow-up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee" />
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--upstream, #3794ff)" />
     </marker>
     <marker id="arrow-down" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--downstream, #cca700)" />
     </marker>
   `;
   edgesSvg.appendChild(defs);
@@ -541,16 +541,17 @@ function renderEdges() {
     if (!fromPos || !toPos) continue;
 
     const x1 = fromPos.x + 245;
-    const y1 = fromPos.y + 42;
+    const y1 = fromPos.y + 38;
     const x2 = toPos.x;
-    const y2 = toPos.y + 42;
+    const y2 = toPos.y + 38;
     const cx = Math.abs(x2 - x1) * 0.5;
 
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', `M ${x1} ${y1} C ${x1 + cx} ${y1}, ${x2 - cx} ${y2}, ${x2} ${y2}`);
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', activeTrace ? 'rgba(100,116,139,0.18)' : '#475569');
-    path.setAttribute('stroke-width', '1.6');
+    path.setAttribute('stroke', 'var(--vscode-descriptionForeground, #8c8c8c)');
+    path.setAttribute('stroke-opacity', activeTrace ? '0.2' : '0.55');
+    path.setAttribute('stroke-width', '1.4');
     path.setAttribute('marker-end', 'url(#arrow-default)');
     edgesSvg.appendChild(path);
   }
@@ -576,14 +577,14 @@ function renderEdges() {
         );
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', color);
-        path.setAttribute('stroke-width', '2.5');
+        path.setAttribute('stroke-width', '2');
         path.setAttribute('marker-end', `url(#${markerId})`);
         edgesSvg.appendChild(path);
       }
     };
 
-    drawColEdges(activeTrace.upstreamEdges, '#22d3ee', 'arrow-up');
-    drawColEdges(activeTrace.downstreamEdges, '#f59e0b', 'arrow-down');
+    drawColEdges(activeTrace.upstreamEdges, 'var(--upstream, #3794ff)', 'arrow-up');
+    drawColEdges(activeTrace.downstreamEdges, 'var(--downstream, #cca700)', 'arrow-down');
   }
 }
 
@@ -600,7 +601,7 @@ function getColumnAnchor(
   const idx = node.columns.findIndex(
     (c) => c.name.toLowerCase() === colName.toLowerCase()
   );
-  const offsetY = idx >= 0 ? Math.min(240, 74 + idx * 23) : 42;
+  const offsetY = idx >= 0 ? Math.min(235, 62 + idx * 20) : 38;
   return {
     x: side === 'right' ? pos.x + 245 : pos.x,
     y: pos.y + offsetY,
@@ -724,7 +725,7 @@ function renderCatalogView() {
         <td>${escapeHtml(n.materialization || n.type)}</td>
         <td>${n.columns.length}</td>
         <td style="color:var(--muted);max-width:260px;">${escapeHtml(n.description || '—')}</td>
-        <td style="color:#d8b4fe;">${escapeHtml(meshLinks || '—')}</td>
+        <td style="color:var(--vscode-charts-purple, #b180d7);">${escapeHtml(meshLinks || '—')}</td>
         <td>
           ${n.filePath ? `<button class="btn" data-cat-open="${escapeHtml(n.filePath)}">Open</button>` : ''}
           ${n.type === 'model' ? `<button class="btn" data-cat-preview="${escapeHtml(n.name)}">Preview</button>` : ''}
@@ -798,10 +799,10 @@ function renderSlimCiView() {
 
   const breakHtml =
     ci.breakingChanges.length === 0
-      ? '<div style="color:#6ee7b7;font-size:12px;">No breaking column removals detected vs git HEAD.</div>'
+      ? '<div style="color:var(--vscode-charts-green, #89d185);font-size:12px;">No breaking column removals detected vs git HEAD.</div>'
       : ci.breakingChanges
           .map(
-            (b) => `<div class="ci-item" style="border-left:3px solid #ef4444;">
+            (b) => `<div class="ci-item" style="border-left:2px solid var(--vscode-editorError-foreground, #f14c4c);">
               <strong>${escapeHtml(b.model)}.${escapeHtml(b.column)}</strong>
               <div style="color:var(--muted);font-size:11px;">${escapeHtml(b.reason)} (impacts ${b.downstreamImpactCount} downstream models)</div>
             </div>`

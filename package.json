@@ -2,7 +2,7 @@
   "name": "fusiloom",
   "displayName": "FusiLoom",
   "description": "Local-first dbt V2 Fusion extension with static SQL column-level lineage, interactive workflow DAG GUI, Slim CI diffing, and Copilot Custom Agent.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -166,6 +166,16 @@
         "path": "./prompts/dbt-tests.prompt.md",
         "name": "dbt-tests",
         "description": "Generate schema.yml documentation and dbt tests for a model"
+      },
+      {
+        "path": "./prompts/dbt-audit.prompt.md",
+        "name": "dbt-audit",
+        "description": "Audit documentation coverage, orphan models, and missing tests (read-only)"
+      },
+      {
+        "path": "./prompts/dbt-explain.prompt.md",
+        "name": "dbt-explain",
+        "description": "Explain a dbt model's SQL logic, upstream sources, and downstream consumers"
       }
     ],
     "languageModelTools": [
@@ -261,6 +271,120 @@
         "inputSchema": {
           "type": "object",
           "properties": {}
+        }
+      },
+      {
+        "name": "dbt_search_catalog",
+        "displayName": "Search dbt Data Catalog",
+        "modelDescription": "Read-only search across dbt models, sources, and columns by keyword, layer, or materialization.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtSearchCatalog",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Search keyword matching model, source, column name, or description"
+            },
+            "layer": {
+              "type": "string",
+              "enum": ["all", "source", "staging", "intermediate", "mart", "other"],
+              "description": "Optional dbt layer filter"
+            }
+          }
+        }
+      },
+      {
+        "name": "dbt_get_sources",
+        "displayName": "List dbt Sources",
+        "modelDescription": "Read-only listing of all dbt sources, schemas, tables, columns, and downstream consuming models.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtSources",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sourceName": {
+              "type": "string",
+              "description": "Optional source name filter"
+            }
+          }
+        }
+      },
+      {
+        "name": "dbt_audit_coverage",
+        "displayName": "Audit dbt Project Coverage",
+        "modelDescription": "Read-only governance audit: finds models missing descriptions, undocumented columns, orphan models, and coverage stats by layer.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtAudit",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "dbt_get_model_neighbors",
+        "displayName": "Get dbt Model Neighbors",
+        "modelDescription": "Read-only inspection of upstream parent models/sources and downstream child models for a given dbt model.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtNeighbors",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model or source"
+            }
+          },
+          "required": ["modelName"]
+        }
+      },
+      {
+        "name": "dbt_preview_model",
+        "displayName": "Preview dbt Model Data & Profile",
+        "modelDescription": "Read-only data preview (via local dbt show) and per-column profiling stats (null %, distinct count, min/max) for a model.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtPreview",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model"
+            },
+            "limit": {
+              "type": "number",
+              "description": "Maximum sample rows to fetch (default 20)"
+            }
+          },
+          "required": ["modelName"]
+        }
+      },
+      {
+        "name": "dbt_read_project_config",
+        "displayName": "Read dbt Project & Profile Config",
+        "modelDescription": "Read-only summary of dbt_project.yml and active profiles.yml target (adapter type, host, schema) with secrets redacted.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtConfig",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "dbt_get_schema_yaml",
+        "displayName": "Read dbt Schema YAML",
+        "modelDescription": "Read-only lookup of schema.yml / sources.yml documentation and test definitions for a model or source.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtSchemaYaml",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "assetName": {
+              "type": "string",
+              "description": "Model name or source table name"
+            }
+          },
+          "required": ["assetName"]
         }
       }
     ],

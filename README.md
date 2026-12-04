@@ -18,9 +18,9 @@ Modern dbt projects rely on deep SQL transformations across staging, intermediat
 - **100% Local Static SQL & Jinja Column-Level Lineage (CLL):** Parses `{{ ref(...) }}`, `{{ source(...) }}`, `{{ config(...) }}`, CTE chains, `JOIN`s, `UNION`s, `SELECT *` expansion, and expression classifications (`direct`, `computed`, `aggregated`, `wildcard`) without requiring an active warehouse connection.
 - **Hybrid dbt Fusion CLI Integration:** Automatically detects local `dbtf` / `dbt` CLI (including Python `.venv` / `venv` virtual environments) to run `dbt parse`, `dbt run`, and `dbt show`, enriching metadata from `target/manifest.json`.
 - **Split-Screen Workflow & Lineage Layout:** Automatically opens your **SQL / Data Preview / Setup** tabs in the top 50% editor group and the **Workflow & Column Lineage** canvas in the bottom 50% editor group. Click any column to highlight its full upstream provenance and downstream impact.
-- **Copilot Custom Agent (`FusiLoom Agent`) & Extension Tools:**
-  - **Declarative Custom Agent (`FusiLoom Agent`):** Appears directly in VS Code Copilot Chat's agent selector with 5 Language Model Tools (`#dbtGraph`, `#dbtColumnLineage`, `#dbtImpact`, `#dbtModel`, `#dbtSlimCi`).
-  - **Prompt Slash Commands:** `/dbt-lineage`, `/dbt-impact`, and `/dbt-tests` with human-in-the-loop review before sending (`isPartialQuery: true`).
+- **Copilot Custom Agent (`FusiLoom Agent`) & Read-Only Tools:**
+  - **Declarative Custom Agent (`FusiLoom Agent`):** Appears directly in VS Code Copilot Chat's agent selector with **12 read-only dbt tools** covering lineage, impact, catalog search, sources, governance audit, schema YAML, configs, and data preview.
+  - **Prompt Slash Commands:** `/dbt-lineage`, `/dbt-impact`, `/dbt-tests`, `/dbt-audit`, and `/dbt-explain` with human-in-the-loop review before sending (`isPartialQuery: true`).
   - **Local LLM Fallback:** Supports OpenAI-compatible local endpoints (Ollama, LM Studio, vLLM) when Copilot is unavailable.
 - **Inline Data Preview & Column Profiling:** Execute `dbt show` locally to inspect sample rows alongside per-column **Null %**, **Distinct Count**, and **Min/Max** stats (with static schema & SQL expression fallback when no warehouse CLI is configured).
 - **Slim CI & Breaking Schema Diff (`state:modified+`):** Compares working-tree changes against `git HEAD` to highlight modified models, downstream impacted models, and removed/breaking columns before you push.
@@ -34,7 +34,7 @@ Modern dbt projects rely on deep SQL transformations across staging, intermediat
 
 ### From VSIX
 ```bash
-code --install-extension fusiloom-0.1.0.vsix --force
+code --install-extension fusiloom-0.1.1.vsix --force
 ```
 
 ### Build from Source
@@ -54,7 +54,34 @@ npx vsce package --no-dependencies
 1. Open any workspace containing a `dbt_project.yml` (or try the included `sample-dbt-project/`).
 2. The **FusiLoom: Workflow & Lineage** canvas opens automatically in the bottom half of the editor, while `.sql`, **Preview**, and **Setup** tabs open in the top half.
 3. Click any column in the **Models & Sources** sidebar or inside a DAG node to trace its end-to-end column-level lineage.
-4. Click **Ask Copilot (dbt)** or use the CodeLens above any `.sql` file to prefill **dbt Fusion Agent** in Copilot Chat, then press Enter to send.
+4. Click **Ask Copilot** or use the CodeLens above any `.sql` file to prefill **FusiLoom Agent** in Copilot Chat, then press Enter to send.
+
+---
+
+## AI Agent Tools & Slash Commands (Read-Only)
+
+All FusiLoom agent tools are **100% read-only**—they inspect your local dbt project without modifying files or mutating warehouse tables.
+
+### Language Model Tools (Copilot Agent Mode)
+- **`#dbtGraph`** (`dbt_get_project_graph`) — Lists models, sources, layers, and dependency counts across the project.
+- **`#dbtSearchCatalog`** (`dbt_search_catalog`) — Searches models, sources, descriptions, and columns by keyword or dbt layer.
+- **`#dbtSources`** (`dbt_get_sources`) — Lists all defined dbt sources, schemas/databases, columns, and downstream consuming models.
+- **`#dbtNeighbors`** (`dbt_get_model_neighbors`) — Shows direct upstream parents and downstream children for any model (including cross-project mesh refs).
+- **`#dbtColumnLineage`** (`dbt_get_column_lineage`) — Traces end-to-end upstream origins and downstream consumers for any `model.column`.
+- **`#dbtImpact`** (`dbt_impact_analysis`) — Evaluates which downstream models and columns break if a column is renamed or removed.
+- **`#dbtModel`** (`dbt_read_model`) — Reads a model's raw SQL, materialization, detected columns, and transformation types.
+- **`#dbtSchemaYaml`** (`dbt_get_schema_yaml`) — Looks up existing `schema.yml` / `sources.yml` documentation and test definitions.
+- **`#dbtAudit`** (`dbt_audit_coverage`) — Audits model/column documentation coverage percentage and flags orphan non-mart models.
+- **`#dbtSlimCi`** (`dbt_slim_ci_diff`) — Reports git-modified models, `state:modified+` impacted models, and breaking column removals vs `HEAD`.
+- **`#dbtPreview`** (`dbt_preview_model`) — Runs read-only `dbt show` to return sample rows and column profiling stats (`null%`, `distinctCount`, `min/max`).
+- **`#dbtConfig`** (`dbt_read_project_config`) — Reads `dbt_project.yml` and active `profiles.yml` target details (with passwords/tokens redacted).
+
+### Slash Commands (Copilot Chat)
+- **`/dbt-lineage`** — Trace end-to-end column-level lineage and transformation steps for a column.
+- **`/dbt-impact`** — Analyze breaking downstream impact and Slim CI `state:modified+` scope.
+- **`/dbt-explain`** — Explain a model's SQL logic, upstream sources, and downstream consumers.
+- **`/dbt-audit`** — Run a read-only documentation coverage and orphan-model governance audit.
+- **`/dbt-tests`** — Draft `schema.yml` descriptions and dbt tests (`not_null`, `unique`, `relationships`) for a model.
 
 ---
 
@@ -75,7 +102,7 @@ npx vsce package --no-dependencies
 - `fusiloom.showColumnLineage` — Trace column-level lineage for the column under cursor
 - `fusiloom.previewModel` — Preview rows & profile columns via local `dbt show`
 - `fusiloom.runSlimCi` — Run `dbt run --select` on `modified+` models detected via git
-- `fusiloom.openLocalAgent` — Prefill **dbt Fusion Agent** in VS Code Copilot Chat
+- `fusiloom.openLocalAgent` — Prefill **FusiLoom Agent** in VS Code Copilot Chat
 - `fusiloom.openSetup` — Open the **Setup & Configuration** wizard
 - `fusiloom.runCliParse` — Run local `dbt parse` and refresh the lineage graph
 

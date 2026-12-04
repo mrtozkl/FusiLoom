@@ -407,7 +407,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(watcher);
 
   // Copilot / Language Model Tools (used by Custom Agent & Prompt Files)
-  registerDbtLanguageModelTools(context, () => currentGraph);
+  registerDbtLanguageModelTools(context, () => currentGraph, getConfiguredCliPath);
 }
 
 export function deactivate(): void {

@@ -191,65 +191,78 @@ export class SetupPanel {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: var(--vscode-font-family, system-ui, sans-serif);
-      background: var(--vscode-editor-background, #0f1117);
-      color: var(--vscode-editor-foreground, #e4e7ef);
-      padding: 24px 32px;
-      max-width: 820px;
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size, 13px);
+      background: var(--vscode-editor-background);
+      color: var(--vscode-foreground);
+      padding: 20px 28px;
+      max-width: 780px;
       margin: 0 auto;
       line-height: 1.5;
     }
-    h1 { font-size: 20px; margin-bottom: 6px; }
-    .subtitle { color: var(--vscode-descriptionForeground, #8b93a7); font-size: 13px; margin-bottom: 22px; }
+    h1 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { color: var(--vscode-descriptionForeground); font-size: 12.5px; margin-bottom: 18px; }
     .card {
-      background: var(--vscode-sideBar-background, #161922);
-      border: 1px solid var(--vscode-panel-border, #2a2f3d);
-      border-radius: 10px;
-      padding: 16px 18px;
-      margin-bottom: 16px;
+      background: var(--vscode-sideBar-background);
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 3px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .card-title { font-size: 14px; font-weight: 600; }
-    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-    .badge.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .desc { font-size: 12.5px; color: var(--vscode-descriptionForeground, #94a3b8); margin-bottom: 12px; }
-    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-    label { font-size: 12px; display: block; margin-bottom: 4px; color: #cbd5e1; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-title { font-size: 13px; font-weight: 600; }
+    .badge { font-size: 11px; padding: 1px 7px; border-radius: 2px; font-weight: 600; }
+    .badge.ok {
+      background: var(--vscode-testing-iconPassed, rgba(16, 185, 129, 0.16));
+      color: var(--vscode-charts-green, #89d185);
+      border: 1px solid var(--vscode-panel-border);
+    }
+    .badge.warn {
+      background: var(--vscode-inputValidation-warningBackground);
+      color: var(--vscode-gitDecoration-modifiedResourceForeground, #cca700);
+      border: 1px solid var(--vscode-inputValidation-warningBorder);
+    }
+    .desc { font-size: 12px; color: var(--vscode-descriptionForeground); margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    label { font-size: 12px; display: block; margin-bottom: 4px; color: var(--vscode-foreground); }
     input, select {
       flex: 1;
       width: 100%;
-      background: var(--vscode-input-background, #1e222e);
-      color: var(--vscode-editor-foreground, #e4e7ef);
-      border: 1px solid var(--vscode-panel-border, #2a2f3d);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12.5px;
-    }
-    .btn {
-      padding: 6px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--vscode-panel-border, #2a2f3d);
-      background: var(--vscode-button-secondaryBackground, #232836);
-      color: var(--vscode-editor-foreground, #e4e7ef);
+      background: var(--vscode-input-background);
+      color: var(--vscode-input-foreground, var(--vscode-foreground));
+      border: 1px solid var(--vscode-input-border, var(--vscode-panel-border));
+      border-radius: 2px;
+      padding: 5px 8px;
       font-size: 12px;
+      font-family: inherit;
+    }
+    input:focus, select:focus { outline: 1px solid var(--vscode-focusBorder); }
+    .btn {
+      padding: 5px 12px;
+      border-radius: 2px;
+      border: 1px solid var(--vscode-button-border, transparent);
+      background: var(--vscode-button-secondaryBackground);
+      color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+      font-size: 12px;
+      font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
     }
+    .btn:hover { background: var(--vscode-button-secondaryHoverBackground); }
     .btn-primary {
-      background: var(--vscode-button-background, #0ea5e9);
-      color: #fff;
-      border-color: transparent;
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
       font-weight: 600;
     }
+    .btn-primary:hover { background: var(--vscode-button-hoverBackground); }
     code {
-      background: rgba(0,0,0,0.35);
-      padding: 2px 5px;
-      border-radius: 4px;
+      background: var(--vscode-textCodeBlock-background);
+      padding: 1px 4px;
+      border-radius: 2px;
       font-family: var(--vscode-editor-font-family, monospace);
       font-size: 11.5px;
     }
-    .actions { display: flex; gap: 10px; margin-top: 18px; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; }
   </style>
 </head>
 <body>

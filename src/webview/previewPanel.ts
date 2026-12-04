@@ -41,30 +41,30 @@ export class PreviewPanel {
       const schemaRows = (node?.columns || [])
         .map(
           (c) => `<tr>
-            <td style="padding:6px 10px;border-bottom:1px solid #2a2f3d;"><strong>${escapeHtml(c.name)}</strong></td>
-            <td style="padding:6px 10px;border-bottom:1px solid #2a2f3d;color:#38bdf8;">${escapeHtml(c.transformation)}</td>
-            <td style="padding:6px 10px;border-bottom:1px solid #2a2f3d;font-family:monospace;font-size:11px;color:#a5f3fc;">${escapeHtml(c.expression || '—')}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--vscode-panel-border);"><strong>${escapeHtml(c.name)}</strong></td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--vscode-panel-border);color:var(--vscode-charts-blue, #3794ff);">${escapeHtml(c.transformation)}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--vscode-panel-border);font-family:var(--vscode-editor-font-family, monospace);font-size:11px;">${escapeHtml(c.expression || '—')}</td>
           </tr>`
         )
         .join('');
 
-      return `<!DOCTYPE html><html><body style="font-family:system-ui;background:#0f1117;color:#e4e7ef;padding:20px;">
-        <h2 style="margin-bottom:10px;">Data Preview: ${escapeHtml(result.modelName)}</h2>
-        <div style="padding:12px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fcd34d;">
+      return `<!DOCTYPE html><html><body style="font-family:var(--vscode-font-family);font-size:var(--vscode-font-size,13px);background:var(--vscode-editor-background);color:var(--vscode-foreground);padding:16px;">
+        <h2 style="margin-bottom:10px;font-size:14px;font-weight:600;">Data Preview: ${escapeHtml(result.modelName)}</h2>
+        <div style="padding:10px 12px;border-radius:3px;background:var(--vscode-inputValidation-warningBackground);border:1px solid var(--vscode-inputValidation-warningBorder);color:var(--vscode-foreground);">
           <strong>Live warehouse preview requires a local <code>dbt</code> / <code>dbtf</code> CLI &amp; <code>profiles.yml</code>:</strong>
-          <pre style="margin-top:8px;white-space:pre-wrap;font-size:12px;color:#e4e7ef;">${escapeHtml(result.errorMessage || 'dbt CLI not found')}</pre>
-          <div style="margin-top:8px;font-size:12px;color:#cbd5e1;">
+          <pre style="margin-top:8px;white-space:pre-wrap;font-size:12px;font-family:var(--vscode-editor-font-family, monospace);">${escapeHtml(result.errorMessage || 'dbt CLI not found')}</pre>
+          <div style="margin-top:8px;font-size:12px;color:var(--vscode-descriptionForeground);">
             Tip: Set <code>fusiloom.cliPath</code> in VS Code Settings to your virtualenv <code>dbt.exe</code> or <code>dbtf</code> binary.
           </div>
         </div>
         ${
           node
-            ? `<h3 style="margin:18px 0 8px;font-size:14px;">Static Schema &amp; Transformations (${node.columns.length} columns)</h3>
-               <table style="width:100%;border-collapse:collapse;font-size:12px;background:#161922;border:1px solid #2a2f3d;border-radius:8px;">
-                 <thead><tr style="text-align:left;background:rgba(255,255,255,0.03);">
-                   <th style="padding:8px 10px;border-bottom:1px solid #2a2f3d;">Column</th>
-                   <th style="padding:8px 10px;border-bottom:1px solid #2a2f3d;">Type</th>
-                   <th style="padding:8px 10px;border-bottom:1px solid #2a2f3d;">SQL Expression</th>
+            ? `<h3 style="margin:16px 0 8px;font-size:13px;font-weight:600;">Static Schema &amp; Transformations (${node.columns.length} columns)</h3>
+               <table style="width:100%;border-collapse:collapse;font-size:12px;background:var(--vscode-editor-background);border:1px solid var(--vscode-panel-border);">
+                 <thead><tr style="text-align:left;background:var(--vscode-sideBar-background);">
+                   <th style="padding:6px 10px;border-bottom:1px solid var(--vscode-panel-border);">Column</th>
+                   <th style="padding:6px 10px;border-bottom:1px solid var(--vscode-panel-border);">Type</th>
+                   <th style="padding:6px 10px;border-bottom:1px solid var(--vscode-panel-border);">SQL Expression</th>
                  </tr></thead>
                  <tbody>${schemaRows}</tbody>
                </table>`
@@ -99,18 +99,18 @@ export class PreviewPanel {
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { font-family: var(--vscode-font-family, system-ui, sans-serif); background: var(--vscode-editor-background, #0f1117); color: var(--vscode-editor-foreground, #e4e7ef); padding: 16px; }
-    h2 { font-size: 15px; margin-bottom: 12px; }
-    .profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 16px; }
-    .prof-card { background: var(--vscode-sideBar-background, #161922); border: 1px solid var(--vscode-panel-border, #2a2f3d); border-radius: 8px; padding: 8px 10px; font-size: 11px; }
-    .prof-name { font-weight: 600; color: #38bdf8; margin-bottom: 4px; }
-    .prof-meta { color: #94a3b8; }
-    .prof-range { color: #64748b; font-size: 10px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .table-wrap { overflow: auto; border: 1px solid var(--vscode-panel-border, #2a2f3d); border-radius: 8px; max-height: 65vh; }
+    body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); background: var(--vscode-editor-background); color: var(--vscode-foreground); padding: 14px; }
+    h2 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .prof-card { background: var(--vscode-sideBar-background); border: 1px solid var(--vscode-panel-border); border-radius: 3px; padding: 7px 10px; font-size: 11px; }
+    .prof-name { font-weight: 600; color: var(--vscode-charts-blue, #3794ff); margin-bottom: 3px; }
+    .prof-meta { color: var(--vscode-descriptionForeground); }
+    .prof-range { color: var(--vscode-descriptionForeground); font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .table-wrap { overflow: auto; border: 1px solid var(--vscode-panel-border); max-height: 65vh; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 6px 10px; border-bottom: 1px solid var(--vscode-panel-border, #2a2f3d); text-align: left; white-space: nowrap; }
-    th { background: var(--vscode-sideBar-background, #161922); position: sticky; top: 0; font-weight: 600; }
-    tr:hover td { background: rgba(255,255,255,0.04); }
+    th, td { padding: 5px 10px; border-bottom: 1px solid var(--vscode-panel-border); text-align: left; white-space: nowrap; }
+    th { background: var(--vscode-sideBar-background); position: sticky; top: 0; font-weight: 600; }
+    tr:hover td { background: var(--vscode-list-hoverBackground); }
   </style>
 </head>
 <body>
