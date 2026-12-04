@@ -6,6 +6,10 @@ import * as yaml from 'js-yaml';
 import { DbtProjectGraph } from '../core/types';
 import { analyzeColumnImpact, traceColumnLineage } from '../core/lineageGraph';
 import { runLocalModelPreview } from '../core/dataProfiler';
+import {
+  generateSchemaYamlDraft,
+  mergeModelIntoSchemaYaml,
+} from '../core/schemaTestGenerator';
 
 function textResult(data: unknown): vscode.LanguageModelToolResult {
   const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
@@ -396,7 +400,87 @@ export function registerDbtLanguageModelTools(
           yamlMatches: matches,
         });
       },
-    })
+    }),
+
+    vscode.lm.registerTool<{ modelName: string }>('dbt_draft_schema_tests', {
+      async invoke(options) {
+        const graph = getGraph();
+        if (!graph) return textResult('No dbt project loaded.');
+
+        const draft = generateSchemaYamlDraft(graph, options.input.modelName);
+        if (!draft) {
+          return textResult(`Model '${options.input.modelName}' not found.`);
+        }
+        return textResult({
+          ...draft,
+          schemaFileExists: fs.existsSync(draft.targetSchemaPath),
+        });
+      },
+    }),
+
+    vscode.lm.registerTool<{ modelName: string; modelYaml: string }>(
+      'dbt_apply_schema_yaml',
+      {
+        prepareInvocation(options) {
+          return {
+            invocationMessage: `Updating schema.yml for ${options.input.modelName}`,
+            confirmationMessages: {
+              title: 'Update dbt schema.yml',
+              message: new vscode.MarkdownString(
+                `Merge generated documentation & tests for **\`${options.input.modelName}\`** into \`schema.yml\`?`
+              ),
+            },
+          };
+        },
+        async invoke(options) {
+          const graph = getGraph();
+          if (!graph) return textResult('No dbt project loaded.');
+
+          const node = graph.nodes[options.input.modelName];
+          if (!node || node.type !== 'model') {
+            return textResult(`Model '${options.input.modelName}' not found.`);
+          }
+
+          const targetDir = node.filePath
+            ? path.dirname(node.filePath)
+            : path.join(graph.projectRoot, 'models');
+          const schemaPath = path.join(targetDir, 'schema.yml');
+          const existing = fs.existsSync(schemaPath)
+            ? fs.readFileSync(schemaPath, 'utf8')
+            : undefined;
+
+          const merged = mergeModelIntoSchemaYaml(existing, options.input.modelYaml);
+          const uri = vscode.Uri.file(schemaPath);
+          const edit = new vscode.WorkspaceEdit();
+
+          if (fs.existsSync(schemaPath)) {
+            const doc = await vscode.workspace.openTextDocument(uri);
+            const fullRange = new vscode.Range(
+              doc.positionAt(0),
+              doc.positionAt(doc.getText().length)
+            );
+            edit.replace(uri, fullRange, merged);
+          } else {
+            edit.createFile(uri, { ignoreIfExists: true });
+            edit.insert(uri, new vscode.Position(0, 0), merged);
+          }
+
+          const applied = await vscode.workspace.applyEdit(edit);
+          if (!applied) {
+            return textResult(`Failed to apply WorkspaceEdit to ${schemaPath}`);
+          }
+          const savedDoc = await vscode.workspace.openTextDocument(uri);
+          await savedDoc.save();
+          await vscode.window.showTextDocument(savedDoc, vscode.ViewColumn.One);
+
+          return textResult({
+            status: 'applied',
+            schemaPath,
+            modelName: options.input.modelName,
+          });
+        },
+      }
+    )
   );
 }
 

@@ -12,6 +12,7 @@ export interface ColumnNode {
   name: string;
   dataType?: string;
   description?: string;
+  tests?: string[];
   expression?: string;
   transformation: TransformationType;
 }

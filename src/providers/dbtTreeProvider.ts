@@ -76,6 +76,10 @@ export class DbtModelsTreeProvider implements vscode.TreeDataProvider<DbtTreeIte
             n
           );
           item.description = `${n.columns.length} cols`;
+          item.contextValue = n.type;
+          item.tooltip = n.description
+            ? `${n.name} (${n.layer})\n\n${n.description}`
+            : `${n.name} (${n.layer}) — No description in schema.yml`;
           item.iconPath = new vscode.ThemeIcon(
             n.type === 'source' ? 'database' : 'file-code'
           );

@@ -22,5 +22,6 @@
   - Color-code DAG nodes by execution duration and show test/freshness badges
 - [ ] **5. Semantic Layer (MetricFlow) Explorer**
   - Parse `semantic_models` & `metrics` YAML files and visualize metric-to-column lineage
-- [ ] **6. Auto-Documentation & Schema Test Generator (`@dbt`)**
-  - One-click `schema.yml` generation (`not_null`, `unique`, `relationships`) via Copilot / Local LLM
+- [x] **6. Auto-Documentation & Schema Test Generator (`FusiLoom Agent`)**
+  - Lineage-backed test inference (`unique`, `not_null`, `relationships`) & `schema.yml` merger
+  - `#dbtDraftSchema` (read-only) & `#dbtApplySchema` (human-approved WorkspaceEdit) tools + `/dbt-tests` prompt

@@ -551,6 +551,7 @@ function getWorkflowHtml(
     <div class="tabs" id="viewTabs">
       <button class="tab-btn active" data-view="dag">Workflow</button>
       <button class="tab-btn" data-view="catalog">Catalog</button>
+      <button class="tab-btn" data-view="docs">Docs</button>
       <button class="tab-btn" data-view="slimci" id="slimCiTab">Slim CI</button>
     </div>
     <input id="searchInput" class="search" type="text" placeholder="Filter models or columns..." />
@@ -579,6 +580,7 @@ function getWorkflowHtml(
     </div>
 
     <div id="catalogView" class="subview"></div>
+    <div id="docsView" class="subview"></div>
     <div id="slimCiView" class="subview"></div>
 
     <aside id="inspector" class="inspector hidden">
@@ -599,6 +601,7 @@ export type WorkflowWebviewAction =
   | { type: 'openFile'; filePath: string }
   | { type: 'runModel'; modelName: string }
   | { type: 'previewModel'; modelName: string }
+  | { type: 'generateDocs'; modelName: string }
   | { type: 'runSlimCi' }
   | { type: 'refresh' }
   | { type: 'openAgent'; modelName?: string; columnName?: string }

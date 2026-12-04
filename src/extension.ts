@@ -152,6 +152,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await vscode.commands.executeCommand('fusiloom.runModel', msg.modelName);
     } else if (msg.type === 'previewModel') {
       await vscode.commands.executeCommand('fusiloom.previewModel', msg.modelName);
+    } else if (msg.type === 'generateDocs') {
+      await vscode.commands.executeCommand('fusiloom.generateSchemaTests', msg.modelName);
     } else if (msg.type === 'runSlimCi') {
       await vscode.commands.executeCommand('fusiloom.runSlimCi');
     }
@@ -347,6 +349,36 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         refreshProject
       );
     }),
+
+    vscode.commands.registerCommand(
+      'fusiloom.generateSchemaTests',
+      async (modelArg?: string | { node?: { name?: string } }) => {
+        const argName =
+          typeof modelArg === 'string'
+            ? modelArg
+            : modelArg?.node?.name;
+        const modelName =
+          argName ||
+          (vscode.window.activeTextEditor
+            ? path.basename(vscode.window.activeTextEditor.document.uri.fsPath, '.sql')
+            : undefined);
+        const query = modelName
+          ? `/dbt-tests Generate schema.yml documentation and dbt tests for ${modelName}`
+          : `/dbt-tests Generate schema.yml documentation and dbt tests`;
+
+        try {
+          await vscode.commands.executeCommand('workbench.action.chat.open', {
+            query,
+            mode: 'FusiLoom Agent',
+            isPartialQuery: true,
+          });
+        } catch {
+          vscode.window.showInformationMessage(
+            'Open Copilot Chat and run /dbt-tests with FusiLoom Agent.'
+          );
+        }
+      }
+    ),
 
     vscode.commands.registerCommand('fusiloom.runSlimCi', async () => {
       if (!currentGraph) {

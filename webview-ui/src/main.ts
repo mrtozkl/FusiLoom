@@ -14,7 +14,8 @@ let graph: DbtProjectGraph | null = null;
 let activeTrace: ColumnLineageTrace | null = null;
 let layerFilter = 'all';
 let searchQuery = '';
-let activeView: 'dag' | 'catalog' | 'slimci' = 'dag';
+let activeView: 'dag' | 'catalog' | 'docs' | 'slimci' = 'dag';
+let selectedDocsModel: string | null = null;
 let currentVisibleIds = new Set<string>();
 const MAX_RENDERED_NODES = 120;
 let showAllNodes = false;
@@ -36,6 +37,7 @@ const inspector = document.getElementById('inspector') as HTMLElement;
 const inspectorTitle = document.getElementById('inspectorTitle') as HTMLSpanElement;
 const inspectorBody = document.getElementById('inspectorBody') as HTMLDivElement;
 const catalogView = document.getElementById('catalogView') as HTMLDivElement;
+const docsView = document.getElementById('docsView') as HTMLDivElement;
 const slimCiView = document.getElementById('slimCiView') as HTMLDivElement;
 const slimCiTab = document.getElementById('slimCiTab') as HTMLButtonElement;
 const perfBanner = document.getElementById('perfBanner') as HTMLDivElement;
@@ -114,15 +116,17 @@ document.getElementById('viewTabs')?.addEventListener('click', (e) => {
   if (!btn) return;
   document.querySelectorAll('#viewTabs .tab-btn').forEach((p) => p.classList.remove('active'));
   btn.classList.add('active');
-  activeView = (btn.dataset.view as 'dag' | 'catalog' | 'slimci') || 'dag';
+  activeView = (btn.dataset.view as 'dag' | 'catalog' | 'docs' | 'slimci') || 'dag';
   switchView();
 });
 
 function switchView() {
   canvasWrap.style.display = activeView === 'dag' ? 'block' : 'none';
   catalogView.classList.toggle('active', activeView === 'catalog');
+  docsView.classList.toggle('active', activeView === 'docs');
   slimCiView.classList.toggle('active', activeView === 'slimci');
   if (activeView === 'catalog') renderCatalogView();
+  if (activeView === 'docs') renderDocsView();
   if (activeView === 'slimci') renderSlimCiView();
 }
 
@@ -336,6 +340,8 @@ function render() {
 
   if (activeView === 'catalog') {
     renderCatalogView();
+  } else if (activeView === 'docs') {
+    renderDocsView();
   } else if (activeView === 'slimci') {
     renderSlimCiView();
   }
@@ -420,6 +426,7 @@ function render() {
       </div>
       <div class="node-actions">
         ${n.filePath ? `<button class="icon-btn" data-action="open" title="Open SQL file"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.71 4.29l-3-3L10 1H4L3 2v12l1 1h9l1-1V5l-.29-.71zM13 14H4V2h5v4h4v8zm-3-9V2l3 3h-3z"/></svg></button>` : ''}
+        ${n.type === 'model' ? `<button class="icon-btn" data-action="docs" title="Generate Docs & Tests"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2v12h10V2H3zm9 11H4V3h8v10zM5 5h6v1H5V5zm0 3h6v1H5V8zm0 3h4v1H5v-1z"/></svg></button>` : ''}
         ${n.type === 'model' ? `<button class="icon-btn" data-action="preview" title="Preview Data"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3v10h14V3H1zm13 9H2V6h12v6zm0-7H2V4h12v1z"/></svg></button>` : ''}
         ${n.type === 'model' ? `<button class="icon-btn" data-action="run" title="Run Model"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6V2z"/></svg></button>` : ''}
         <button class="icon-btn" data-action="agent" title="Ask FusiLoom Agent"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M14 2H2a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h2v3l3.5-3H14a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1zm0 9H7.1L5 12.8V11H2V3h12v8z"/></svg></button>
@@ -457,6 +464,8 @@ function render() {
       const action = btn.dataset.action;
       if (action === 'open' && n.filePath) {
         vscode.postMessage({ type: 'openFile', filePath: n.filePath });
+      } else if (action === 'docs') {
+        vscode.postMessage({ type: 'generateDocs', modelName: n.name });
       } else if (action === 'preview') {
         vscode.postMessage({ type: 'previewModel', modelName: n.name });
       } else if (action === 'run') {
@@ -618,6 +627,21 @@ function renderInspector(trace: ColumnLineageTrace) {
   );
 
   let html = '';
+  if (col?.description || node?.description) {
+    html += `<div>
+      <div class="section-title">Documentation (schema.yml)</div>
+      <div style="font-size:11.5px;color:var(--text);line-height:1.4;">
+        ${col?.description ? `<div><strong>Column:</strong> ${escapeHtml(col.description)}</div>` : ''}
+        ${node?.description ? `<div style="color:var(--muted);margin-top:2px;"><strong>Model:</strong> ${escapeHtml(node.description)}</div>` : ''}
+      </div>
+    </div>`;
+  } else {
+    html += `<div>
+      <div class="section-title">Documentation (schema.yml)</div>
+      <div style="font-size:11px;color:var(--muted);">Not documented in schema.yml yet.</div>
+    </div>`;
+  }
+
   if (col?.expression) {
     html += `<div>
       <div class="section-title">Transformation (${escapeHtml(col.transformation)})</div>
@@ -658,6 +682,9 @@ function renderInspector(trace: ColumnLineageTrace) {
   </div>`;
 
   html += `<button id="askInspectorAgent" class="btn btn-primary" style="width:100%">Ask Copilot About This Column</button>`;
+  if (node?.type === 'model') {
+    html += `<button id="genInspectorDocs" class="btn" style="width:100%">Generate Docs &amp; Tests (schema.yml)</button>`;
+  }
   inspectorBody.innerHTML = html;
 
   inspectorBody.querySelectorAll('.trace-item').forEach((item) => {
@@ -675,6 +702,13 @@ function renderInspector(trace: ColumnLineageTrace) {
       type: 'openAgent',
       modelName: trace.targetModel,
       columnName: trace.targetColumn,
+    });
+  });
+
+  document.getElementById('genInspectorDocs')?.addEventListener('click', () => {
+    vscode.postMessage({
+      type: 'generateDocs',
+      modelName: trace.targetModel,
     });
   });
 }
@@ -724,10 +758,12 @@ function renderCatalogView() {
         <td><span class="col-tag">${escapeHtml(n.layer)}</span></td>
         <td>${escapeHtml(n.materialization || n.type)}</td>
         <td>${n.columns.length}</td>
-        <td style="color:var(--muted);max-width:260px;">${escapeHtml(n.description || '—')}</td>
+        <td style="color:var(--muted);max-width:260px;">${escapeHtml(n.description || 'Missing docs')}</td>
         <td style="color:var(--vscode-charts-purple, #b180d7);">${escapeHtml(meshLinks || '—')}</td>
-        <td>
+        <td style="white-space:nowrap;">
+          <button class="btn" data-cat-viewdocs="${escapeHtml(n.name)}">View Docs</button>
           ${n.filePath ? `<button class="btn" data-cat-open="${escapeHtml(n.filePath)}">Open</button>` : ''}
+          ${n.type === 'model' ? `<button class="btn" data-cat-docs="${escapeHtml(n.name)}">Generate Docs</button>` : ''}
           ${n.type === 'model' ? `<button class="btn" data-cat-preview="${escapeHtml(n.name)}">Preview</button>` : ''}
         </td>
       </tr>`;
@@ -776,6 +812,171 @@ function renderCatalogView() {
     btn.addEventListener('click', () => {
       vscode.postMessage({ type: 'previewModel', modelName: (btn as HTMLElement).dataset.catPreview });
     });
+  });
+  catalogView.querySelectorAll('[data-cat-docs]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      vscode.postMessage({ type: 'generateDocs', modelName: (btn as HTMLElement).dataset.catDocs });
+    });
+  });
+  catalogView.querySelectorAll('[data-cat-viewdocs]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedDocsModel = (btn as HTMLElement).dataset.catViewdocs || null;
+      document.querySelectorAll('#viewTabs .tab-btn').forEach((p) => {
+        p.classList.toggle('active', (p as HTMLElement).dataset.view === 'docs');
+      });
+      activeView = 'docs';
+      switchView();
+    });
+  });
+}
+
+function renderDocsView() {
+  if (!graph) return;
+  const assets = Object.values(graph.nodes)
+    .filter((n) => {
+      if (layerFilter !== 'all' && n.layer !== layerFilter) return false;
+      if (searchQuery) {
+        const nm = n.name.toLowerCase().includes(searchQuery);
+        const desc = (n.description || '').toLowerCase().includes(searchQuery);
+        const col = n.columns.some((c) => c.name.toLowerCase().includes(searchQuery));
+        return nm || desc || col;
+      }
+      return true;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  if (!selectedDocsModel || !graph.nodes[selectedDocsModel]) {
+    selectedDocsModel =
+      assets.find((a) => a.type === 'model')?.id || assets[0]?.id || null;
+  }
+
+  const activeNode = selectedDocsModel ? graph.nodes[selectedDocsModel] : undefined;
+
+  const listHtml = assets
+    .slice(0, 200)
+    .map((a) => {
+      const isSelected = a.id === selectedDocsModel;
+      const hasDoc = Boolean(a.description);
+      return `<div class="trace-item" data-doc-select="${escapeHtml(a.id)}" style="display:flex;justify-content:space-between;align-items:center;${isSelected ? 'border-color:var(--accent);background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground);' : ''}">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(a.name)}</span>
+        <span class="col-tag">${hasDoc ? 'DOC' : escapeHtml(a.layer)}</span>
+      </div>`;
+    })
+    .join('');
+
+  let detailHtml = '<div style="color:var(--muted);">Select a model or source to view documentation.</div>';
+  if (activeNode) {
+    const upstream = graph.modelEdges
+      .filter((e) => e.to === activeNode.id)
+      .map((e) => e.from);
+    const downstream = graph.modelEdges
+      .filter((e) => e.from === activeNode.id)
+      .map((e) => e.to);
+
+    const colRows = activeNode.columns
+      .map((c) => {
+        const testsHtml =
+          c.tests && c.tests.length > 0
+            ? c.tests.map((t) => `<span class="col-tag" style="margin-right:3px;">${escapeHtml(t)}</span>`).join('')
+            : '<span style="color:var(--muted);">—</span>';
+        return `<tr>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td><span class="col-tag">${escapeHtml(c.transformation)}</span></td>
+          <td>${testsHtml}</td>
+          <td>${escapeHtml(c.description || '—')}</td>
+          <td style="font-family:var(--vscode-editor-font-family,monospace);font-size:11px;color:var(--muted);">${escapeHtml(c.expression || '—')}</td>
+        </tr>`;
+      })
+      .join('');
+
+    detailHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+        <div>
+          <h2 style="font-size:16px;font-weight:600;margin-bottom:4px;">${escapeHtml(activeNode.name)}</h2>
+          <div style="font-size:11.5px;color:var(--muted);">
+            Layer: <strong>${escapeHtml(activeNode.layer)}</strong> · Materialization: <strong>${escapeHtml(activeNode.materialization || activeNode.type)}</strong>${activeNode.projectName ? ` · Project: <strong>${escapeHtml(activeNode.projectName)}</strong>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${activeNode.filePath ? `<button class="btn" id="docOpenSqlBtn">Open File</button>` : ''}
+          ${activeNode.type === 'model' ? `<button class="btn" id="docPreviewBtn">Preview Data</button>` : ''}
+          ${activeNode.type === 'model' ? `<button class="btn btn-primary" id="docGenBtn">Generate / Update Docs &amp; Tests</button>` : ''}
+        </div>
+      </div>
+
+      <div class="ci-card" style="margin-bottom:14px;">
+        <h3>Description (schema.yml)</h3>
+        <div style="font-size:12.5px;color:${activeNode.description ? 'var(--text)' : 'var(--muted)'};">
+          ${escapeHtml(activeNode.description || 'No description in schema.yml yet. Click "Generate / Update Docs & Tests" to create one with FusiLoom Agent.')}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div class="ci-card">
+          <h3>Upstream Dependencies (${upstream.length})</h3>
+          ${upstream.length ? upstream.map((u) => `<button class="btn" style="margin:2px;" data-doc-jump="${escapeHtml(u)}">${escapeHtml(u)}</button>`).join('') : '<span style="color:var(--muted);font-size:12px;">None</span>'}
+        </div>
+        <div class="ci-card">
+          <h3>Downstream Consumers (${downstream.length})</h3>
+          ${downstream.length ? downstream.map((d) => `<button class="btn" style="margin:2px;" data-doc-jump="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join('') : '<span style="color:var(--muted);font-size:12px;">None</span>'}
+        </div>
+      </div>
+
+      <h3 style="font-size:12px;font-weight:600;margin-bottom:6px;text-transform:uppercase;color:var(--muted);">Columns &amp; Tests (${activeNode.columns.length})</h3>
+      <table class="catalog-table" style="margin-bottom:14px;">
+        <thead>
+          <tr><th>Column</th><th>Transform</th><th>Tests</th><th>Description</th><th>Expression</th></tr>
+        </thead>
+        <tbody>${colRows}</tbody>
+      </table>
+
+      ${
+        activeNode.sql
+          ? `<h3 style="font-size:12px;font-weight:600;margin-bottom:6px;text-transform:uppercase;color:var(--muted);">SQL Definition</h3>
+             <pre class="code-expr" style="white-space:pre-wrap;overflow-x:auto;">${escapeHtml(activeNode.sql)}</pre>`
+          : ''
+      }
+    `;
+  }
+
+  docsView.innerHTML = `
+    <div style="display:grid;grid-template-columns:230px 1fr;gap:16px;height:100%;">
+      <div style="border-right:1px solid var(--border);padding-right:12px;overflow-y:auto;">
+        <div class="section-title" style="margin-bottom:8px;">Models &amp; Sources (${assets.length})</div>
+        ${listHtml}
+      </div>
+      <div style="overflow-y:auto;padding-right:4px;">
+        ${detailHtml}
+      </div>
+    </div>
+  `;
+
+  docsView.querySelectorAll('[data-doc-select]').forEach((el) => {
+    el.addEventListener('click', () => {
+      selectedDocsModel = (el as HTMLElement).dataset.docSelect || null;
+      renderDocsView();
+    });
+  });
+  docsView.querySelectorAll('[data-doc-jump]').forEach((el) => {
+    el.addEventListener('click', () => {
+      selectedDocsModel = (el as HTMLElement).dataset.docJump || null;
+      renderDocsView();
+    });
+  });
+  document.getElementById('docOpenSqlBtn')?.addEventListener('click', () => {
+    if (activeNode?.filePath) {
+      vscode.postMessage({ type: 'openFile', filePath: activeNode.filePath });
+    }
+  });
+  document.getElementById('docPreviewBtn')?.addEventListener('click', () => {
+    if (activeNode) {
+      vscode.postMessage({ type: 'previewModel', modelName: activeNode.name });
+    }
+  });
+  document.getElementById('docGenBtn')?.addEventListener('click', () => {
+    if (activeNode) {
+      vscode.postMessage({ type: 'generateDocs', modelName: activeNode.name });
+    }
   });
 }
 

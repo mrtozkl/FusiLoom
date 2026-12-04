@@ -76,6 +76,11 @@ export class DbtCodeLensProvider implements vscode.CodeLensProvider {
         arguments: [{ modelName }],
       }),
       new vscode.CodeLens(topRange, {
+        title: 'Generate Tests',
+        command: 'fusiloom.generateSchemaTests',
+        arguments: [modelName],
+      }),
+      new vscode.CodeLens(topRange, {
         title: 'Preview Data',
         command: 'fusiloom.previewModel',
         arguments: [modelName],

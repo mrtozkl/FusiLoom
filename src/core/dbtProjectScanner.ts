@@ -26,6 +26,7 @@ interface YamlSchemaFile {
         name?: string;
         data_type?: string;
         description?: string;
+        tests?: unknown[];
       }>;
     }>;
   }>;
@@ -36,6 +37,7 @@ interface YamlSchemaFile {
       name?: string;
       data_type?: string;
       description?: string;
+      tests?: unknown[];
     }>;
   }>;
 }
@@ -206,6 +208,15 @@ export async function scanDbtProjects(
                 name: c.name!,
                 dataType: c.data_type,
                 description: c.description,
+                tests: Array.isArray(c.tests)
+                  ? c.tests.map((t) =>
+                      typeof t === 'string'
+                        ? t
+                        : typeof t === 'object' && t !== null
+                          ? Object.keys(t)[0] || 'custom'
+                          : String(t)
+                    )
+                  : undefined,
                 transformation: 'direct',
               }));
             yamlModelMeta.set(m.name, {
@@ -431,6 +442,7 @@ function mergeColumnMetadata(
       ...pc,
       dataType: pc.dataType || mm?.data_type || ym?.dataType,
       description: pc.description || ym?.description || mm?.description,
+      tests: ym?.tests,
     };
   });
 

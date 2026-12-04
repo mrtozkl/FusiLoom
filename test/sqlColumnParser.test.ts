@@ -5,6 +5,10 @@ import { parseDbtModelSql } from '../src/core/sqlColumnParser';
 import { scanDbtProject } from '../src/core/dbtProjectScanner';
 import { analyzeColumnImpact, traceColumnLineage } from '../src/core/lineageGraph';
 import { profileRows } from '../src/core/dataProfiler';
+import {
+  generateSchemaYamlDraft,
+  mergeModelIntoSchemaYaml,
+} from '../src/core/schemaTestGenerator';
 
 test('parseDbtModelSql resolves CTEs, aliases, and computed columns', () => {
   const sql = `
@@ -172,4 +176,31 @@ test('traceColumnLineage handles 10,000 models and 50,000 column edges in <200ms
     elapsedMs < 200,
     `Expected traceColumnLineage on 50k edges to finish in <200ms, took ${elapsedMs.toFixed(1)}ms`
   );
+});
+
+test('generateSchemaYamlDraft infers PK/FK tests and merges cleanly into schema.yml', async () => {
+  const sampleRoot = path.resolve(__dirname, '../../sample-dbt-project');
+  const graph = await scanDbtProject(sampleRoot);
+
+  const draft = generateSchemaYamlDraft(graph, 'fct_orders');
+  assert.ok(draft);
+  assert.equal(draft.modelName, 'fct_orders');
+
+  const orderIdCol = draft.columns.find((c) => c.columnName === 'order_id');
+  assert.ok(orderIdCol);
+  assert.ok(orderIdCol.tests.includes('unique'));
+  assert.ok(orderIdCol.tests.includes('not_null'));
+
+  const custIdCol = draft.columns.find((c) => c.columnName === 'customer_id');
+  assert.ok(custIdCol);
+  assert.ok(
+    custIdCol.tests.some(
+      (t) => typeof t === 'object' && t.relationships.to.includes('ref(')
+    )
+  );
+
+  const existing = `version: 2\nmodels:\n  - name: dim_customers\n    description: Existing\n`;
+  const merged = mergeModelIntoSchemaYaml(existing, draft.yamlSnippet);
+  assert.ok(merged.includes('dim_customers'));
+  assert.ok(merged.includes('fct_orders'));
 });

@@ -2,7 +2,7 @@
   "name": "fusiloom",
   "displayName": "FusiLoom",
   "description": "Local-first dbt V2 Fusion extension with static SQL column-level lineage, interactive workflow DAG GUI, Slim CI diffing, and Copilot Custom Agent.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -104,6 +104,11 @@
         "command": "fusiloom.openSetup",
         "title": "FusiLoom: Setup & Configuration",
         "icon": "$(gear)"
+      },
+      {
+        "command": "fusiloom.generateSchemaTests",
+        "title": "FusiLoom: Generate Schema Docs & Tests (Copilot)",
+        "icon": "$(checklist)"
       }
     ],
     "menus": {
@@ -141,6 +146,13 @@
           "command": "fusiloom.showColumnLineage",
           "when": "resourceLangId == sql || resourceLangId == jinja-sql",
           "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "fusiloom.generateSchemaTests",
+          "when": "view == fusiloom.modelsView && viewItem == model",
+          "group": "inline"
         }
       ]
     },
@@ -385,6 +397,44 @@
             }
           },
           "required": ["assetName"]
+        }
+      },
+      {
+        "name": "dbt_draft_schema_tests",
+        "displayName": "Draft dbt Schema & Tests",
+        "modelDescription": "Read-only tool that infers column descriptions, primary/foreign key tests (unique, not_null, relationships), and a schema.yml draft using column-level lineage.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtDraftSchema",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model to document and test"
+            }
+          },
+          "required": ["modelName"]
+        }
+      },
+      {
+        "name": "dbt_apply_schema_yaml",
+        "displayName": "Apply dbt Schema YAML (Requires Approval)",
+        "modelDescription": "Merges a model's generated schema.yml YAML block into the model's schema.yml file (creates the file if needed) with user confirmation.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "dbtApplySchema",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "modelName": {
+              "type": "string",
+              "description": "Name of the dbt model"
+            },
+            "modelYaml": {
+              "type": "string",
+              "description": "Valid dbt version: 2 schema.yml YAML snippet containing the model entry"
+            }
+          },
+          "required": ["modelName", "modelYaml"]
         }
       }
     ],

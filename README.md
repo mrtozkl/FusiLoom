@@ -34,7 +34,7 @@ Modern dbt projects rely on deep SQL transformations across staging, intermediat
 
 ### From VSIX
 ```bash
-code --install-extension fusiloom-0.1.1.vsix --force
+code --install-extension fusiloom-0.1.2.vsix --force
 ```
 
 ### Build from Source
@@ -75,6 +75,8 @@ All FusiLoom agent tools are **100% read-only**—they inspect your local dbt pr
 - **`#dbtSlimCi`** (`dbt_slim_ci_diff`) — Reports git-modified models, `state:modified+` impacted models, and breaking column removals vs `HEAD`.
 - **`#dbtPreview`** (`dbt_preview_model`) — Runs read-only `dbt show` to return sample rows and column profiling stats (`null%`, `distinctCount`, `min/max`).
 - **`#dbtConfig`** (`dbt_read_project_config`) — Reads `dbt_project.yml` and active `profiles.yml` target details (with passwords/tokens redacted).
+- **`#dbtDraftSchema`** (`dbt_draft_schema_tests`) — Infers column descriptions and dbt tests (`unique`, `not_null`, `relationships`) from column lineage and produces a `schema.yml` draft.
+- **`#dbtApplySchema`** (`dbt_apply_schema_yaml`) — Merges a generated `schema.yml` block into the model's `schema.yml` file (prompts the user for approval before writing).
 
 ### Slash Commands (Copilot Chat)
 - **`/dbt-lineage`** — Trace end-to-end column-level lineage and transformation steps for a column.
